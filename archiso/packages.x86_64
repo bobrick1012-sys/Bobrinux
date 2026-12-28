@@ -126,7 +126,7 @@ tmux
 htop
 unzip
 zip
-p7zip
+7zip
 usbutils
 pciutils
 nvme-cli

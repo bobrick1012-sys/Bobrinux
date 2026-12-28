@@ -2,6 +2,11 @@ name: Build Bobrinux ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (leave empty for artifact only)"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -15,8 +20,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Free runner disk space for GNOME ISO build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h
+
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Determine release version & tag
+        id: meta
+        run: |
+          if [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG=""
+          fi
+          if [ -n "$TAG" ]; then
+            VER="${TAG#v}"
+          else
+            VER="$(date +%Y.%m.%d)"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "iso_name=bobrinux-${VER}-x86_64.iso" >> "$GITHUB_OUTPUT"
 
       - name: Sync installer and beaver tools into airootfs
         run: |
@@ -28,33 +57,95 @@ jobs:
           done
 
       - name: Build ISO inside archlinux:latest
+        env:
+          ISO_FINAL: ${{ steps.meta.outputs.iso_name }}
         run: |
           mkdir -p out
           docker run --rm --privileged \
+            -e ISO_FINAL="$ISO_FINAL" \
             -v "${GITHUB_WORKSPACE}:/build" \
             -w /build \
             archlinux:latest \
-            bash -c "
+            bash -c '
               set -euo pipefail
+              # Disable pacman Landlock sandbox inside container kernels that restrict it
+              if ! grep -q "^DisableSandbox" /etc/pacman.conf; then
+                sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+              fi
+              if ! grep -q "^DisableSandbox" /build/archiso/pacman.conf; then
+                sed -i "/^\[options\]/a DisableSandbox" /build/archiso/pacman.conf
+              fi
+              pacman-key --init
+              pacman-key --populate archlinux
               pacman -Syu --noconfirm archiso
               mkarchiso -v -w /tmp/bobrinux-work -o /build/out /build/archiso
-              cd /build/out && sha256sum bobrinux-*.iso > SHA256SUMS
+              BUILT="$(ls -1 /build/out/bobrinux-*.iso | head -n 1)"
+              mv -f "$BUILT" "/build/out/${ISO_FINAL}"
+              cd /build/out
+              sha256sum "${ISO_FINAL}" > SHA256SUMS
               ls -lh /build/out
-            "
+            '
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bobrinux-iso
+          name: bobrinux-iso-${{ steps.meta.outputs.version }}
           path: |
-            out/bobrinux-*.iso
+            out/bobrinux-*-x86_64.iso
             out/SHA256SUMS
           retention-days: 14
 
-      - name: Attach ISO to GitHub Release (on tags)
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Write clear Ukrainian release notes
+        if: steps.meta.outputs.tag != ''
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          ISO_NAME: ${{ steps.meta.outputs.iso_name }}
+        run: |
+          ISO_SIZE="$(du -h "out/${ISO_NAME}" | cut -f1)"
+          SHA256="$(cut -d' ' -f1 out/SHA256SUMS)"
+          export ISO_SIZE SHA256
+          python3 - <<'PY'
+          import os, textwrap
+          tag = os.environ["TAG"]
+          iso = os.environ["ISO_NAME"]
+          size = os.environ["ISO_SIZE"]
+          sha = os.environ["SHA256"]
+          notes = textwrap.dedent(f"""\
+          ## 🦫 Bobrinux {tag} (Timber Edition)
+
+          **Качаєте 1 файл → записуєте на флешку через Ventoy або Rufus → готово!**
+
+          ### 📥 Що скачати
+          - **`{iso}`** ({size}) — єдиний завантажувальний образ для UEFI та BIOS (Live + інсталятор **DamBuilder**).
+          - `SHA256SUMS` — *(необов'язково)* контрольна сума для перевірки файлу: `{sha}`
+
+          ### ⚡ Як записати на флешку
+          1. **Ventoy (найпростіше):** просто **скопіюйте `{iso}`** на флешку з Ventoy і запустіть ПК із неї.
+          2. **Rufus (Windows):** виберіть ISO → натисніть **«Старт»** → оберіть **режим DD-образу (DD Image mode)**.
+          3. **balenaEtcher / Linux:** оберіть ISO в Etcher або `sudo dd bs=4M if={iso} of=/dev/sdX status=progress oflag=sync`.
+
+          ### 🎮 Що всередині
+          - **Arch Linux + GNOME** (тема **Timber Edition**, шпалери *«Вечірня гребля»* / *«Ранкова річка»*, розкладки `us,ua` через `Alt+Shift`)
+          - Ядро **`linux-zen`**, **PipeWire**, **zram (zstd)**, **earlyoom**, VRR + дробове масштабування
+          - Графічний інсталятор **DamBuilder** (UA/EN, GPT, LUKS2, BTRFS + Snapper або ext4, пакети: *Геймерська гребля*, *Щоденна хатка*, *Майстерня*)
+          - Фірмові боброві утиліти: `gnaw`, `lodge`, `dam-check`, `bobrinux-theme`, `bobrinux-welcome` + кольоровий ASCII-бобер у `fastfetch`
+
+          > 💡 Якщо є проблеми з відеокартою (наприклад, старі GPU або NVIDIA) — оберіть у меню завантаження **`Bobrinux (Safe Graphics / nomodeset)`**.
+          >
+          > Детальна інструкція: [docs/USB_FLASHING.md](https://github.com/bobrick1012-sys/Bobrinux/blob/main/docs/USB_FLASHING.md)
+          """)
+          with open("release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes)
+          PY
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Bobrinux ${{ steps.meta.outputs.tag }} — Timber Edition (ISO для Ventoy / Rufus)"
+          body_path: release-notes.md
+          make_latest: "true"
           files: |
-            out/bobrinux-*.iso
+            out/bobrinux-*-x86_64.iso
             out/SHA256SUMS

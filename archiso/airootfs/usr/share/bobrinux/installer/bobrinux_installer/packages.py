@@ -98,7 +98,7 @@ DAILY_PACKAGES: list[str] = [
     "wget",
     "zip",
     "unzip",
-    "p7zip",
+    "7zip",
 ]
 
 WORKSHOP_DEV_PACKAGES: list[str] = [

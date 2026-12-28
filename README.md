@@ -18,7 +18,15 @@
     <img src="https://img.shields.io/badge/kernel-linux--zen-6ca06e?style=flat" alt="linux-zen" />
     <img src="https://img.shields.io/badge/license-MIT-e8b068?style=flat" alt="MIT License" />
   </p>
+
+  <p>
+    <a href="https://github.com/bobrick1012-sys/Bobrinux/releases/latest">
+      <img src="https://img.shields.io/badge/📥%20Скачати%20ISO%20(Releases)-Ventoy%20%2F%20Rufus-d98a3c?style=for-the-badge" alt="Download Bobrinux ISO" />
+    </a>
+  </p>
 </div>
+
+> **Швидкий старт (1 файл):** скачай `bobrinux-*-x86_64.iso` зі сторінки [Releases](https://github.com/bobrick1012-sys/Bobrinux/releases/latest) → скопіюй на **Ventoy** або запиши через **Rufus (DD-режим)** → завантажся з флешки. Деталі: [docs/USB_FLASHING.md](docs/USB_FLASHING.md).
 
 ---
 
