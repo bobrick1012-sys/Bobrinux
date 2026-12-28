@@ -12,6 +12,7 @@ sudo
 polkit
 efibootmgr
 grub
+syslinux
 os-prober
 dosfstools
 e2fsprogs

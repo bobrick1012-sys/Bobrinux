@@ -77,7 +77,7 @@ jobs:
               fi
               pacman-key --init
               pacman-key --populate archlinux
-              pacman -Syu --noconfirm archiso
+              pacman -Syu --noconfirm archiso grub
               mkarchiso -v -w /tmp/bobrinux-work -o /build/out /build/archiso
               BUILT="$(ls -1 /build/out/bobrinux-*.iso | head -n 1)"
               mv -f "$BUILT" "/build/out/${ISO_FINAL}"

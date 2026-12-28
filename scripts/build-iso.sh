@@ -27,7 +27,7 @@ elif command -v docker >/dev/null 2>&1; then
         archlinux:latest \
         bash -c "
             set -euo pipefail
-            pacman -Syu --noconfirm archiso
+            pacman -Syu --noconfirm archiso grub
             mkarchiso -v -w /tmp/bobrinux-work -o /build/out /build/archiso
             cd /build/out && sha256sum bobrinux-*.iso > SHA256SUMS
         "
