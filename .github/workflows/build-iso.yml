@@ -83,6 +83,8 @@ jobs:
               mv -f "$BUILT" "/build/out/${ISO_FINAL}"
               cd /build/out
               sha256sum "${ISO_FINAL}" > SHA256SUMS
+              BYTES="$(stat -c%s "${ISO_FINAL}")"
+              echo "Built ${ISO_FINAL}: ${BYTES} bytes"
               ls -lh /build/out
             '
 

@@ -1,9 +1,10 @@
 # Bobrinux Live ISO package list (x86_64)
+# Lean live media kept under GitHub Releases' 2 GiB single-file limit for Ventoy / Rufus.
+# Full gaming, dev, creative, VM, CJK fonts, headers, and lib32 stacks are installed by DamBuilder.
+
 # Base system & kernel (linux-zen tuned for gaming + desktop responsiveness)
 base
-base-devel
 linux-zen
-linux-zen-headers
 linux-firmware
 mkinitcpio
 mkinitcpio-archiso
@@ -36,13 +37,11 @@ plymouth
 
 # Networking & Bluetooth
 networkmanager
-network-manager-applet
 iwd
 wpa_supplicant
 bluez
 bluez-utils
 ufw
-openssh
 curl
 wget
 
@@ -50,55 +49,37 @@ wget
 pipewire
 pipewire-alsa
 pipewire-pulse
-pipewire-jack
 wireplumber
 alsa-utils
 sof-firmware
 
 # Display & GNOME Desktop
-xorg-server
 xorg-xwayland
 wayland
 mesa
-lib32-mesa
 vulkan-icd-loader
-lib32-vulkan-icd-loader
 vulkan-radeon
-lib32-vulkan-radeon
 vulkan-intel
-lib32-vulkan-intel
 gdm
 gnome-shell
 gnome-control-center
 gnome-settings-daemon
 gnome-session
 gnome-keyring
-gnome-tweaks
-gnome-themes-extra
 gnome-text-editor
-gnome-calculator
-gnome-calendar
-gnome-clocks
-gnome-system-monitor
 gnome-disk-utility
 nautilus
-file-roller
-loupe
-papers
 ptyxis
 gvfs
-gvfs-mtp
 xdg-desktop-portal
 xdg-desktop-portal-gnome
 xdg-user-dirs
 xdg-user-dirs-gtk
 dconf
 
-# Fonts & localization (Ukrainian + English + Emoji)
+# Fonts (Ukrainian + English + Emoji)
 noto-fonts
-noto-fonts-cjk
 noto-fonts-emoji
-ttf-jetbrains-mono-nerd
 ttf-liberation
 ttf-dejavu
 
@@ -111,19 +92,11 @@ libadwaita
 librsvg
 util-linux
 
-# Daily work essentials (available directly in Live ISO too)
+# Live session essentials
 firefox
-flatpak
-keepassxc
 fastfetch
-btop
-starship
-ripgrep
-fd
-jq
 git
-neovim
-tmux
+jq
 htop
 unzip
 zip
@@ -131,15 +104,3 @@ zip
 usbutils
 pciutils
 nvme-cli
-smartmontools
-lm_sensors
-lshw
-mesa-utils
-vulkan-tools
-
-# Gaming runtime readiness (full gaming suite installed via DamBuilder Gaming Pack)
-gamemode
-lib32-gamemode
-mangohud
-lib32-mangohud
-gamescope
