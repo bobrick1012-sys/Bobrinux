@@ -1,0 +1,19 @@
+# Build outputs
+out/
+work/
+*.iso
+*.qcow2
+SHA256SUMS
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS & Editors
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/

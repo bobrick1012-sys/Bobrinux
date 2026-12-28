@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Bobrinux Timber
+Description=Minimalist beaver-themed boot splash for Bobrinux Linux
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bobrinux
+ScriptFile=/usr/share/plymouth/themes/bobrinux/bobrinux.script

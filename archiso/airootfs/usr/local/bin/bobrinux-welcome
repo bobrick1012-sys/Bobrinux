@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Bobrinux Welcome Hub — lightweight GTK4/Libadwaita first-boot companion."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gtk
+except Exception:
+    print("🦫 Вітаємо у Bobrinux (Timber Edition)!")
+    print("Корисні команди: bobrinux-installer, gnaw, lodge, dam-check, bobrinux-theme")
+    sys.exit(0)
+
+
+class WelcomeWindow(Adw.ApplicationWindow):
+    def __init__(self, app: Adw.Application) -> None:
+        super().__init__(application=app, title="Bobrinux Welcome")
+        self.set_default_size(640, 460)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        root.append(Adw.HeaderBar())
+        self.set_content(root)
+
+        page = Adw.PreferencesPage()
+        root.append(page)
+
+        intro = Adw.PreferencesGroup(
+            title="🦫 Вітаємо у Bobrinux (Timber Edition)",
+            description="«Будуй свою греблю — керуй річкою!» Швидкий старт для геймінгу та роботи.",
+        )
+
+        actions = [
+            ("Запустити DamBuilder", "Графічний інсталятор Bobrinux", ["bobrinux-installer"]),
+            ("Перемкнути тему", "Темна «Вечірня гребля» / Світла «Ранкова річка»", ["bobrinux-theme", "toggle"]),
+            ("Перевірити систему", "Відкрити dam-check у терміналі", ["ptyxis", "--", "bash", "-lc", "dam-check; read -rp 'Enter...' _"]),
+            ("Знімок системи", "Створити знімок через lodge", ["ptyxis", "--", "bash", "-lc", "lodge status; read -rp 'Enter...' _"]),
+        ]
+        for title, sub, cmd in actions:
+            row = Adw.ActionRow(title=title, subtitle=sub)
+            btn = Gtk.Button(label="Відкрити", valign=Gtk.Align.CENTER)
+            btn.connect("clicked", lambda _b, c=cmd: subprocess.Popen(c))
+            row.add_suffix(btn)
+            intro.add(row)
+
+        page.add(intro)
+
+
+class WelcomeApp(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id="org.bobrinux.Welcome")
+
+    def do_activate(self) -> None:  # type: ignore[override]
+        WelcomeWindow(self).present()
+
+
+if __name__ == "__main__":
+    raise SystemExit(WelcomeApp().run(sys.argv))

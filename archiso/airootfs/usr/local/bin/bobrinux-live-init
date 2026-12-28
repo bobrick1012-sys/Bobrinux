@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LIVE_USER="beaver"
+
+# Compile system dconf database so GNOME boots with Bobrinux Timber defaults
+if command -v dconf >/dev/null 2>&1; then
+    dconf update || true
+fi
+
+# Create live session user if missing
+if ! id "$LIVE_USER" >/dev/null 2>&1; then
+    useradd -m -G wheel,video,audio,storage,network,gamemode -s /bin/bash "$LIVE_USER"
+    passwd -d "$LIVE_USER" >/dev/null 2>&1 || true
+    echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/99-bobrinux-live
+    chmod 440 /etc/sudoers.d/99-bobrinux-live
+fi
+
+# Put DamBuilder installer on the live desktop and autostart it once
+DESKTOP_DIR="/home/${LIVE_USER}/Desktop"
+AUTOSTART_DIR="/home/${LIVE_USER}/.config/autostart"
+mkdir -p "$DESKTOP_DIR" "$AUTOSTART_DIR"
+if [ -f /usr/share/applications/bobrinux-installer.desktop ]; then
+    cp /usr/share/applications/bobrinux-installer.desktop "$DESKTOP_DIR/"
+    chmod +x "$DESKTOP_DIR/bobrinux-installer.desktop"
+    cp /usr/share/applications/bobrinux-installer.desktop "$AUTOSTART_DIR/"
+fi
+chown -R "${LIVE_USER}:${LIVE_USER}" "/home/${LIVE_USER}"
+
+# Configure GDM automatic login in live mode
+mkdir -p /etc/gdm
+cat > /etc/gdm/custom.conf <<EOF
+[daemon]
+AutomaticLoginEnable=True
+AutomaticLogin=${LIVE_USER}
+WaylandEnable=true
+EOF
+
+# Generate UA & EN locales in live environment if needed
+if [ -f /etc/locale.gen ]; then
+    sed -i 's/^#\(en_US\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+    sed -i 's/^#\(uk_UA\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+    locale-gen >/dev/null 2>&1 || true
+fi
+
+# Apply Bobrinux gaming sysctl profile
+sysctl --system >/dev/null 2>&1 || true

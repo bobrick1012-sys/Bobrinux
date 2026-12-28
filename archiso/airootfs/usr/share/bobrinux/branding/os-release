@@ -1,0 +1,12 @@
+NAME="Bobrinux"
+PRETTY_NAME="Bobrinux (Timber Edition)"
+ID=bobrinux
+ID_LIKE=arch
+BUILD_ID=rolling
+VERSION_CODENAME="Silver Creek"
+ANSI_COLOR="38;2;217;138;60"
+HOME_URL="https://github.com/bobrick1012-sys/Bobrinux"
+DOCUMENTATION_URL="https://github.com/bobrick1012-sys/Bobrinux/tree/main/docs"
+SUPPORT_URL="https://github.com/bobrick1012-sys/Bobrinux/issues"
+BUG_REPORT_URL="https://github.com/bobrick1012-sys/Bobrinux/issues"
+LOGO=bobrinux

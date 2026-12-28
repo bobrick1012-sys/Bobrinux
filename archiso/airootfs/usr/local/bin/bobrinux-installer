@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PYTHONPATH="/usr/share/bobrinux/installer:${PYTHONPATH:-}"
+if [ "${1:-}" = "--real-install" ] && [ "$(id -u)" -ne 0 ]; then
+    exec pkexec env DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" PYTHONPATH="$PYTHONPATH" python3 -m bobrinux_installer "$@"
+fi
+exec python3 -m bobrinux_installer "$@"

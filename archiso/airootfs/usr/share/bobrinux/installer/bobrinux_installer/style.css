@@ -1,0 +1,89 @@
+/* Bobrinux DamBuilder — Timber Edition GTK4/Libadwaita Stylesheet */
+
+window.dambuilder {
+    background-color: #1c1410;
+    color: #f3ece2;
+}
+
+headerbar.dambuilder-header {
+    background-color: #241a14;
+    border-bottom: 1px solid alpha(#e8b068, 0.14);
+}
+
+.dambuilder-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: #f3ece2;
+    letter-spacing: -0.02em;
+}
+
+.dambuilder-subtitle {
+    color: #c8b8a4;
+    font-size: 14px;
+}
+
+.dambuilder-pill {
+    background-color: alpha(#d98a3c, 0.18);
+    color: #e8b068;
+    border: 1px solid alpha(#d98a3c, 0.35);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.dambuilder-step-dot {
+    min-width: 10px;
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: alpha(#f3ece2, 0.2);
+}
+
+.dambuilder-step-dot.active {
+    min-width: 24px;
+    background-color: #d98a3c;
+}
+
+.dambuilder-step-dot.done {
+    background-color: #3a8f8f;
+}
+
+button.dambuilder-primary {
+    background: linear-gradient(135deg, #d98a3c, #c4742a);
+    color: #1c1410;
+    font-weight: 800;
+    border-radius: 10px;
+    padding: 8px 18px;
+}
+
+button.dambuilder-primary:hover {
+    background: linear-gradient(135deg, #e8b068, #d98a3c);
+}
+
+.dambuilder-card {
+    background-color: #2a1f18;
+    border: 1px solid alpha(#e8b068, 0.14);
+    border-radius: 14px;
+    padding: 14px;
+}
+
+textview.dambuilder-log {
+    background-color: #140f0c;
+    color: #d8ccb8;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 12px;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+progressbar.dambuilder-progress progress {
+    background: linear-gradient(90deg, #d98a3c, #3a8f8f);
+    border-radius: 999px;
+    min-height: 10px;
+}
+
+progressbar.dambuilder-progress trough {
+    background-color: #36281f;
+    border-radius: 999px;
+    min-height: 10px;
+}

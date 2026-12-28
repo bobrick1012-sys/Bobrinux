@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Restoring Bobrinux os-release identity...
+When = PostTransaction
+Exec = /usr/bin/sh -c 'if [ -f /usr/share/bobrinux/branding/os-release ]; then cp /usr/share/bobrinux/branding/os-release /etc/os-release; fi'

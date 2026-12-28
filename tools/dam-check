@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# dam-check — Bobrinux system & gaming readiness diagnostic tool
+set -euo pipefail
+
+AMBER='\033[38;2;217;138;60m'
+TEAL='\033[38;2;58;143;143m'
+GREEN='\033[38;2;108;160;110m'
+RED='\033[38;2;224;90;71m'
+RESET='\033[0m'
+
+ok()   { printf "  ${GREEN}✓${RESET} %s\n" "$*"; }
+warn() { printf "  ${AMBER}!${RESET} %s\n" "$*"; }
+fail() { printf "  ${RED}✗${RESET} %s\n" "$*"; }
+
+printf "\n${AMBER}🦫 Bobrinux Dam-Check${RESET} — Діагностика греблі\n"
+printf "${TEAL}──────────────────────────────────────────────${RESET}\n"
+
+# OS & Kernel
+if [ -f /etc/os-release ]; then
+    pretty="$(. /etc/os-release && echo "${PRETTY_NAME:-Unknown}")"
+    ok "ОС: $pretty"
+fi
+kernel="$(uname -r)"
+case "$kernel" in
+    *zen*) ok "Ядро: $kernel (геймінг-оптимізоване)" ;;
+    *)     warn "Ядро: $kernel (рекомендується linux-zen для ігор)" ;;
+esac
+
+# Root filesystem
+fstype="$(findmnt -no FSTYPE / 2>/dev/null || echo unknown)"
+if [ "$fstype" = "btrfs" ]; then
+    ok "Коренева ФС: btrfs (знімки lodge підтримуються)"
+else
+    warn "Коренева ФС: $fstype"
+fi
+
+# vm.max_map_count for Proton/Steam
+mmc="$(sysctl -n vm.max_map_count 2>/dev/null || echo 0)"
+if [ "${mmc:-0}" -ge 1048576 ]; then
+    ok "vm.max_map_count = $mmc (Steam/Proton готовий)"
+else
+    warn "vm.max_map_count = $mmc (рекомендовано 2147483642)"
+fi
+
+# PipeWire / GameMode / MangoHud / Vulkan
+for bin in pipewire gamemoded mangohud gamescope vulkaninfo steam lutris; do
+    if command -v "$bin" >/dev/null 2>&1; then
+        ok "Знайдено: $bin"
+    else
+        warn "Відсутній: $bin"
+    fi
+done
+
+# zram
+if [ -e /dev/zram0 ]; then
+    ok "zram0 активний"
+else
+    warn "zram0 не виявлено"
+fi
+
+# GPU summary
+if command -v lspci >/dev/null 2>&1; then
+    gpu="$(lspci | grep -Ei 'VGA|3D|Display' | head -n 2 | tr '\n' ' ' || true)"
+    [ -n "$gpu" ] && ok "GPU: $gpu" || warn "GPU не визначено"
+fi
+
+# Snapper check
+if command -v snapper >/dev/null 2>&1; then
+    ok "Snapper доступний (команда lodge)"
+else
+    fail "Snapper не встановлено"
+fi
+
+printf "${TEAL}──────────────────────────────────────────────${RESET}\n"
+printf "Порада: запустіть ${AMBER}fastfetch${RESET} для повної візитки бобра!\n\n"

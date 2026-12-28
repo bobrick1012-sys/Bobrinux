@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "data",
+    "source": "\u001b[38;2;217;138;60m      ___           ___\n     /   \\_________/   \\\n    |  (\u001b[38;2;58;143;143m\\___________/\u001b[38;2;217;138;60m)  |\n    |   \u001b[38;2;243;236;226m(o)     (o)\u001b[38;2;217;138;60m   |\n   /    \u001b[38;2;243;236;226m.___ _ ___.\u001b[38;2;217;138;60m    \\\n  |    /   \u001b[38;2;28;20;16m(___)\u001b[38;2;217;138;60m   \\    |\n   \\___\\   \u001b[38;2;255;255;255m[| |]\u001b[38;2;217;138;60m   /___/\n        \\________/\n      \u001b[38;2;58;143;143m~~~ \u001b[38;2;232;176;104mBOBRINUX\u001b[38;2;58;143;143m ~~~\u001b[0m",
+    "padding": {
+      "right": 3,
+      "left": 1
+    }
+  },
+  "display": {
+    "separator": " ▸ ",
+    "color": {
+      "keys": "38;2;217;138;60",
+      "title": "38;2;232;176;104"
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    { "type": "os", "key": "ОС (Greblia)" },
+    { "type": "kernel", "key": "Ядро" },
+    { "type": "uptime", "key": "Аптайм" },
+    { "type": "packages", "key": "Пакети" },
+    { "type": "shell", "key": "Shell" },
+    { "type": "de", "key": "Desktop" },
+    { "type": "wm", "key": "WM" },
+    { "type": "cpu", "key": "CPU" },
+    { "type": "gpu", "key": "GPU" },
+    { "type": "memory", "key": "RAM" },
+    { "type": "disk", "key": "Диск" },
+    "break",
+    "colors"
+  ]
+}

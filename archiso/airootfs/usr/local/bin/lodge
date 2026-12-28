@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# lodge — Bobrinux snapshot & backup helper (Snapper / BTRFS)
+set -euo pipefail
+
+AMBER='\033[38;2;217;138;60m'
+RESET='\033[0m'
+
+log() { printf "${AMBER}🪵 lodge${RESET} %s\n" "$*"; }
+
+require_snapper() {
+    if ! command -v snapper >/dev/null 2>&1; then
+        log "Snapper не встановлено. Встановіть командою: gnaw install snapper"
+        exit 1
+    fi
+}
+
+usage() {
+    cat <<EOF
+lodge — Знімки системи Bobrinux (BTRFS / Snapper)
+
+Використання:
+  lodge save "<опис>"     Створити новий знімок кореневої системи
+  lodge list              Показати усі знімки
+  lodge rollback <id>     Відкотити систему до вказаного знімка
+  lodge status            Перевірити тип ФС і статус Snapper
+EOF
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+    save|s)
+        require_snapper
+        desc="${*:-Manual beaver snapshot}"
+        log "Зберігаємо знімок: \"$desc\""
+        exec sudo snapper -c root create --description "$desc" --cleanup-algorithm number
+        ;;
+    list|ls|l)
+        require_snapper
+        exec sudo snapper -c root list
+        ;;
+    rollback|rb)
+        require_snapper
+        [ $# -eq 1 ] || { log "Вкажіть номер знімка: lodge rollback <id>"; exit 1; }
+        log "Відкочуємо хатку до знімка #$1..."
+        exec sudo snapper -c root rollback "$1"
+        ;;
+    status|st)
+        log "Файлова система /: $(findmnt -no FSTYPE / 2>/dev/null || echo unknown)"
+        if command -v snapper >/dev/null 2>&1; then
+            sudo snapper -c root list --columns number,date,description 2>/dev/null | head -n 10 || true
+        fi
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac

@@ -1,0 +1,12 @@
+[Unit]
+Description=Bobrinux Live ISO One-Time Initialization
+Before=display-manager.service
+ConditionPathExists=/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bobrinux-live-init
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

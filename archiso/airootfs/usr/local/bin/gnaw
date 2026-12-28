@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# gnaw — Bobrinux friendly unified package helper (pacman + AUR + flatpak)
+set -euo pipefail
+
+AMBER='\033[38;2;217;138;60m'
+TEAL='\033[38;2;58;143;143m'
+RESET='\033[0m'
+
+log() { printf "${AMBER}🦫 gnaw${RESET} %s\n" "$*"; }
+
+aur_helper() {
+    if command -v paru >/dev/null 2>&1; then
+        echo "paru"
+    elif command -v yay >/dev/null 2>&1; then
+        echo "yay"
+    else
+        echo "sudo pacman"
+    fi
+}
+
+usage() {
+    cat <<EOF
+${AMBER}gnaw${RESET} — Бобровий пакетний менеджер для Bobrinux
+
+Використання:
+  gnaw install <pkg...>   Встановити пакунки (pacman/AUR)
+  gnaw remove <pkg...>    Видалити пакунки разом із залежностями
+  gnaw search <query>     Пошук пакунків
+  gnaw update             Оновити систему + Flatpak
+  gnaw chew               Видалити пакети-сироти та почистити кеш
+  gnaw status             Показати кількість пакетів і джерела
+EOF
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+    install|i)
+        [ $# -gt 0 ] || { usage; exit 1; }
+        helper="$(aur_helper)"
+        log "Гриземо та встановлюємо: $*"
+        # shellcheck disable=SC2086
+        exec $helper -S --needed "$@"
+        ;;
+    remove|rm|r)
+        [ $# -gt 0 ] || { usage; exit 1; }
+        log "Прибираємо зайві гілки: $*"
+        exec sudo pacman -Rns "$@"
+        ;;
+    search|s)
+        [ $# -gt 0 ] || { usage; exit 1; }
+        helper="$(aur_helper)"
+        # shellcheck disable=SC2086
+        exec $helper -Ss "$@"
+        ;;
+    update|up|u)
+        helper="$(aur_helper)"
+        log "Оновлюємо колоди (система)..."
+        # shellcheck disable=SC2086
+        $helper -Syu
+        if command -v flatpak >/dev/null 2>&1; then
+            log "Оновлюємо Flatpak..."
+            flatpak update -y || true
+        fi
+        log "Гребля свіжа та оновлена! ${TEAL}✓${RESET}"
+        ;;
+    chew|clean)
+        orphans="$(pacman -Qtdq 2>/dev/null || true)"
+        if [ -n "$orphans" ]; then
+            log "Видаляємо пакети-сироти..."
+            # shellcheck disable=SC2086
+            sudo pacman -Rns $orphans
+        else
+            log "Сиріт немає — усе чисто!"
+        fi
+        if command -v paccache >/dev/null 2>&1; then
+            sudo paccache -rk2
+        else
+            sudo pacman -Sc
+        fi
+        ;;
+    status|st)
+        log "Установлено pacman/AUR пакетів: $(pacman -Qq 2>/dev/null | wc -l || echo 0)"
+        if command -v flatpak >/dev/null 2>&1; then
+            log "Установлено Flatpak застосунків: $(flatpak list --app 2>/dev/null | wc -l || echo 0)"
+        fi
+        log "AUR helper: $(aur_helper)"
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        log "Невідома команда: $cmd"
+        usage
+        exit 1
+        ;;
+esac

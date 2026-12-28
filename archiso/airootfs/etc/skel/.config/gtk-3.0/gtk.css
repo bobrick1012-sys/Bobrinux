@@ -1,0 +1,32 @@
+/* Bobrinux Timber Edition — GTK4 / Libadwaita Accent Overrides */
+
+@define-color accent_color #d98a3c;
+@define-color accent_bg_color #d98a3c;
+@define-color accent_fg_color #1c1410;
+@define-color bobrinux_river #3a8f8f;
+@define-color bobrinux_bark #1c1410;
+@define-color bobrinux_cedar #2a1f18;
+@define-color bobrinux_moss #6ca06e;
+
+window.bobrinux-themed {
+    background-color: #1c1410;
+    color: #f3ece2;
+}
+
+.bobrinux-badge {
+    background: alpha(#d98a3c, 0.18);
+    color: #e8b068;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 700;
+    font-size: 0.85em;
+}
+
+.bobrinux-river-badge {
+    background: alpha(#3a8f8f, 0.2);
+    color: #79d2d2;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 700;
+    font-size: 0.85em;
+}

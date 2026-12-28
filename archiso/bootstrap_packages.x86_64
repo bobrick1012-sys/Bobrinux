@@ -1,0 +1,7 @@
+base
+linux-zen
+arch-install-scripts
+dosfstools
+btrfs-progs
+e2fsprogs
+squashfs-tools

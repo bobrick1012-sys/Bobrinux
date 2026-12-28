@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Bobrinux DamBuilder
+Name[uk]=Bobrinux DamBuilder (Інсталятор)
+Comment=Install Bobrinux Linux to your drive
+Comment[uk]=Встановити Bobrinux Linux на ваш диск
+Exec=/usr/local/bin/bobrinux-installer
+Icon=bobrinux
+Terminal=false
+Type=Application
+Categories=System;Settings;
+Keywords=install;bobrinux;dambuilder;arch;
+StartupWMClass=org.bobrinux.Installer

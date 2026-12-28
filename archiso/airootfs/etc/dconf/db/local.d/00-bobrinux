@@ -1,0 +1,38 @@
+# Bobrinux Timber Edition — GNOME dconf defaults
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+accent-color='orange'
+clock-show-weekday=true
+clock-format='24h'
+show-battery-percentage=true
+font-name='Noto Sans 11'
+monospace-font-name='JetBrainsMono Nerd Font 11'
+enable-hot-corners=false
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/bobrinux/bobrinux-light.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/bobrinux/bobrinux-dark.jpg'
+picture-options='zoom'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/bobrinux/bobrinux-dark.jpg'
+picture-options='zoom'
+
+[org/gnome/desktop/input-sources]
+sources=[('xkb', 'us'), ('xkb', 'ua')]
+xkb-options=['grp:alt_shift_toggle']
+
+[org/gnome/desktop/peripherals/touchpad]
+tap-to-click=true
+natural-scroll=true
+
+[org/gnome/desktop/wm/preferences]
+button-layout='appmenu:minimize,maximize,close'
+
+[org/gnome/mutter]
+experimental-features=['scale-monitor-framebuffer', 'variable-refresh-rate']
+center-new-windows=true
+
+[org/gnome/shell]
+favorite-apps=['bobrinux-installer.desktop', 'firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Settings.desktop']

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Bobrinux Welcome
+Name[uk]=Вітаємо в Bobrinux
+Comment=First-boot hub for gaming, daily work, and beaver tools
+Comment[uk]=Стартовий хаб для геймінгу, роботи та інструментів бобра
+Exec=/usr/local/bin/bobrinux-welcome
+Icon=bobrinux
+Terminal=false
+Type=Application
+Categories=System;Utility;
+X-GNOME-Autostart-enabled=true

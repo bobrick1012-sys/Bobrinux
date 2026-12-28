@@ -1,0 +1,23 @@
+# Bobrinux Timber Edition — Starship Prompt
+format = """
+[╭─](fg:#6b5240)[ 🦫 bobrinux ](bg:#d98a3c fg:#1c1410 bold)[](fg:#d98a3c bg:#36281f)$directory[](fg:#36281f bg:#3a8f8f)$git_branch$git_status[](fg:#3a8f8f)
+[╰─](fg:#6b5240)$character"""
+
+[directory]
+style = "bg:#36281f fg:#f3ece2 bold"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = " "
+style = "bg:#3a8f8f fg:#1c1410 bold"
+format = "[ $symbol$branch ]($style)"
+
+[git_status]
+style = "bg:#3a8f8f fg:#1c1410"
+format = "[$all_status$ahead_behind]($style)"
+
+[character]
+success_symbol = "[❯](fg:#e8b068 bold)"
+error_symbol = "[❯](fg:#e05a47 bold)"

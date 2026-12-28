@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# bobrinux-theme — Switch between Bobrinux Timber Dark and Light themes
+set -euo pipefail
+
+mode="${1:-toggle}"
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    echo "bobrinux-theme: gsettings is required (GNOME desktop)." >&2
+    exit 1
+fi
+
+current="$(gsettings get org.gnome.desktop.interface color-scheme | tr -d "'")"
+if [ "$mode" = "toggle" ]; then
+    if [ "$current" = "prefer-dark" ]; then
+        mode="light"
+    else
+        mode="dark"
+    fi
+fi
+
+case "$mode" in
+    dark)
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+        gsettings set org.gnome.desktop.interface accent-color 'orange'
+        echo "🦫 Увімкнено тему Bobrinux Timber Dark (Вечірня гребля)."
+        ;;
+    light)
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+        gsettings set org.gnome.desktop.interface accent-color 'teal'
+        echo "🦫 Увімкнено тему Bobrinux Timber Light (Ранкова річка)."
+        ;;
+    *)
+        echo "Використання: bobrinux-theme [dark|light|toggle]" >&2
+        exit 1
+        ;;
+esac
