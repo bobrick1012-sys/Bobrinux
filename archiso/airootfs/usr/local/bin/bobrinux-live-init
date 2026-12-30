@@ -8,6 +8,28 @@ if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
 
+# If running inside a Virtual Machine, configure safe GTK4/GNOME rendering & start guest agents
+if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt --quiet; then
+    mkdir -p /etc/environment.d
+    cat > /etc/environment.d/50-bobrinux-vm.conf <<'EOF'
+GSK_RENDERER=gl
+LIBGL_ALWAYS_SOFTWARE=0
+EOF
+    virt_type="$(systemd-detect-virt || true)"
+    case "$virt_type" in
+        kvm|qemu)
+            systemctl start qemu-guest-agent.service >/dev/null 2>&1 || true
+            systemctl start spice-vdagentd.service >/dev/null 2>&1 || true
+            ;;
+        oracle)
+            systemctl start vboxservice.service >/dev/null 2>&1 || true
+            ;;
+        vmware)
+            systemctl start vmtoolsd.service >/dev/null 2>&1 || true
+            ;;
+    esac
+fi
+
 # Create live session user if missing (only attach groups that actually exist)
 if ! id "$LIVE_USER" >/dev/null 2>&1; then
     extra_groups=()
@@ -18,7 +40,6 @@ if ! id "$LIVE_USER" >/dev/null 2>&1; then
     done
 
     if [ ${#extra_groups[@]} -gt 0 ]; then
-        IFS=, read -r -a _unused <<< "" || true
         joined_groups="$(IFS=,; echo "${extra_groups[*]}")"
         useradd -m -G "$joined_groups" -c "Bobrinux Live User" -s /bin/bash "$LIVE_USER"
     else

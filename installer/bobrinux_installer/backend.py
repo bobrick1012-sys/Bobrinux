@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import shlex
 import subprocess
 import time
@@ -17,20 +18,54 @@ LogCallback = Callable[[str], None]
 ProgressCallback = Callable[[float, str], None]
 
 
+def is_uefi_boot() -> bool:
+    """Return True if the host is currently booted in UEFI mode."""
+    return Path("/sys/firmware/efi/efivars").exists()
+
+
+def detect_vm_vendor() -> str:
+    """Return virtualization vendor (kvm/qemu/oracle/vmware) or empty string on bare metal."""
+    try:
+        proc = subprocess.run(["systemd-detect-virt"], capture_output=True, text=True, timeout=2)
+        val = proc.stdout.strip()
+        if proc.returncode == 0 and val and val != "none":
+            return val
+    except Exception:
+        pass
+    return ""
+
+
 def partition_paths(disk_path: str) -> tuple[str, str]:
-    """Return (efi_part, root_part) matching NVMe/MMC (`p1`/`p2`) or SATA/VirtIO (`1`/`2`)."""
+    """Return (boot_or_efi_part, root_part) matching NVMe/MMC (`p1`/`p2`) or SATA/VirtIO (`1`/`2`)."""
     sep = "p" if disk_path[-1].isdigit() else ""
     return f"{disk_path}{sep}1", f"{disk_path}{sep}2"
 
 
-def build_install_plan(config: InstallConfig) -> list[InstallStep]:
+def build_install_plan(config: InstallConfig, uefi: bool | None = None) -> list[InstallStep]:
     """Build deterministic step-by-step commands for installing Bobrinux."""
-    efi_part, raw_root_part = partition_paths(config.disk_path)
+    if uefi is None:
+        uefi = is_uefi_boot()
+    boot_part, raw_root_part = partition_paths(config.disk_path)
     root_dev = f"/dev/mapper/{CRYPT_NAME}" if config.encrypt_luks else raw_root_part
     packages = resolve_packages(config)
+    vm_vendor = detect_vm_vendor()
+    if vm_vendor in ("kvm", "qemu"):
+        for p in ("qemu-guest-agent", "spice-vdagent"):
+            if p not in packages:
+                packages.append(p)
+    elif vm_vendor == "oracle" and "virtualbox-guest-utils" not in packages:
+        packages.append("virtualbox-guest-utils")
+    elif vm_vendor == "vmware" and "open-vm-tools" not in packages:
+        packages.append("open-vm-tools")
+
     steps: list[InstallStep] = []
 
-    # 1. Partition disk (GPT: 512MiB EFI + rest root)
+    # 1. Partition disk (GPT: 512MiB EFI for UEFI, or 1MiB BIOS Boot for Legacy BIOS + rest root)
+    if uefi:
+        part1_cmd = ["sgdisk", "-n", "1:0:+512M", "-t", "1:ef00", "-c", "1:BOBRINUX_EFI", config.disk_path]
+    else:
+        part1_cmd = ["sgdisk", "-n", "1:0:+1M", "-t", "1:ef02", "-c", "1:BOBRINUX_BIOS", config.disk_path]
+
     steps.append(
         InstallStep(
             step_id="partition",
@@ -38,7 +73,7 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
             title_en="Carving logs (GPT partitioning)",
             commands=[
                 ["sgdisk", "--zap-all", config.disk_path],
-                ["sgdisk", "-n", "1:0:+512M", "-t", "1:ef00", "-c", "1:BOBRINUX_EFI", config.disk_path],
+                part1_cmd,
                 ["sgdisk", "-n", "2:0:0", "-t", "2:8300", "-c", "2:BOBRINUX_ROOT", config.disk_path],
                 ["partprobe", config.disk_path],
             ],
@@ -60,7 +95,10 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
         )
 
     # 3. Format & mount filesystems
-    fs_cmds: list[list[str]] = [["mkfs.fat", "-F32", "-n", "EFI", efi_part]]
+    fs_cmds: list[list[str]] = []
+    if uefi:
+        fs_cmds.append(["mkfs.fat", "-F32", "-n", "EFI", boot_part])
+
     if config.filesystem == "btrfs":
         btrfs_opts = "noatime,compress=zstd:3,space_cache=v2,discard=async"
         fs_cmds.extend(
@@ -87,7 +125,6 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
                 ["mount", "-o", f"{btrfs_opts},subvol=@log", root_dev, f"{MOUNT_ROOT}/var/log"],
                 ["mount", "-o", f"{btrfs_opts},subvol=@pkg", root_dev, f"{MOUNT_ROOT}/var/cache/pacman/pkg"],
                 ["mount", "-o", f"{btrfs_opts},subvol=@snapshots", root_dev, f"{MOUNT_ROOT}/.snapshots"],
-                ["mount", efi_part, f"{MOUNT_ROOT}/boot"],
             ]
         )
     else:
@@ -96,9 +133,11 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
                 ["mkfs.ext4", "-F", "-L", "BOBRINUX", root_dev],
                 ["mount", root_dev, MOUNT_ROOT],
                 ["mkdir", "-p", f"{MOUNT_ROOT}/boot"],
-                ["mount", efi_part, f"{MOUNT_ROOT}/boot"],
             ]
         )
+
+    if uefi:
+        fs_cmds.append(["mount", boot_part, f"{MOUNT_ROOT}/boot"])
 
     steps.append(
         InstallStep(
@@ -243,11 +282,17 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
         services.append("docker")
     if config.pack_workshop_vm:
         services.append("libvirtd")
+    if vm_vendor in ("kvm", "qemu"):
+        services.append("qemu-guest-agent")
+    elif vm_vendor == "oracle":
+        services.append("vboxservice")
+    elif vm_vendor == "vmware":
+        services.append("vmtoolsd")
 
     boot_cmds: list[list[str]] = [
         ["arch-chroot", MOUNT_ROOT, "systemctl", "enable", *services],
     ]
-    if config.bootloader == "systemd-boot":
+    if uefi and config.bootloader == "systemd-boot":
         root_flags = f"root={root_dev}"
         if config.filesystem == "btrfs":
             root_flags += " rootflags=subvol=@"
@@ -265,7 +310,7 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
                     MOUNT_ROOT,
                     "sh",
                     "-c",
-                    f"printf 'default bobrinux.conf\\ntimeout 3\\neditor no\\n' > /boot/loader/loader.conf",
+                    "printf 'default bobrinux.conf\\ntimeout 3\\neditor no\\n' > /boot/loader/loader.conf",
                 ],
                 [
                     "arch-chroot",
@@ -276,7 +321,7 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
                 ],
             ]
         )
-    else:
+    elif uefi:
         boot_cmds.extend(
             [
                 [
@@ -290,12 +335,26 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
                 ["arch-chroot", MOUNT_ROOT, "grub-mkconfig", "-o", "/boot/grub/grub.cfg"],
             ]
         )
+    else:
+        boot_cmds.extend(
+            [
+                [
+                    "arch-chroot",
+                    MOUNT_ROOT,
+                    "grub-install",
+                    "--target=i386-pc",
+                    config.disk_path,
+                ],
+                ["arch-chroot", MOUNT_ROOT, "grub-mkconfig", "-o", "/boot/grub/grub.cfg"],
+            ]
+        )
 
+    boot_label = config.bootloader if uefi else "grub (BIOS)"
     steps.append(
         InstallStep(
             step_id="bootloader",
-            title_uk=f"Встановлюємо завантажувач ({config.bootloader}) та сервіси",
-            title_en=f"Installing bootloader ({config.bootloader}) and services",
+            title_uk=f"Встановлюємо завантажувач ({boot_label}) та сервіси",
+            title_en=f"Installing bootloader ({boot_label}) and services",
             commands=boot_cmds,
         )
     )

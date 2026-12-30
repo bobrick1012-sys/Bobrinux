@@ -113,3 +113,9 @@ zip
 usbutils
 pciutils
 nvme-cli
+
+# Virtual Machine guest integration (auto-resize, clipboard, seamless mouse)
+qemu-guest-agent
+spice-vdagent
+open-vm-tools
+virtualbox-guest-utils

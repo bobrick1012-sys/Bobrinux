@@ -13,7 +13,13 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, __version__
-from .backend import execute_plan, format_plan_text, build_install_plan
+from .backend import (
+    build_install_plan,
+    detect_vm_vendor,
+    execute_plan,
+    format_plan_text,
+    is_uefi_boot,
+)
 from .disks import discover_disks
 from .i18n import tr
 from .models import DiskInfo, InstallConfig, LanguageCode
@@ -42,6 +48,10 @@ class DamBuilderWindow(Adw.ApplicationWindow):
         self.disks: list[DiskInfo] = discover_disks(allow_mock=config.dry_run)
         if self.disks:
             self.config.disk_path = self.disks[0].path
+        if detect_vm_vendor() and self.config.gpu_vendor == "auto":
+            self.config.gpu_vendor = "virtual"
+        if not is_uefi_boot():
+            self.config.bootloader = "grub"
         self.page_index = 0
         self._install_ok = True
 

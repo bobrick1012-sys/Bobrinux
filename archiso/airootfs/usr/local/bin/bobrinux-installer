@@ -2,7 +2,28 @@
 set -euo pipefail
 
 export PYTHONPATH="/usr/share/bobrinux/installer:${PYTHONPATH:-}"
-if [ "${1:-}" = "--real-install" ] && [ "$(id -u)" -ne 0 ]; then
-    exec pkexec env DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" PYTHONPATH="$PYTHONPATH" python3 -m bobrinux_installer "$@"
+
+# Inside Live ISO (/run/archiso), run as root automatically via passwordless sudo so real install works seamlessly
+if [ -d /run/archiso ] && [ "$(id -u)" -ne 0 ]; then
+    if sudo -n true 2>/dev/null; then
+        exec sudo -E env \
+            DISPLAY="${DISPLAY:-}" \
+            WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+            XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+            DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" \
+            GSK_RENDERER="${GSK_RENDERER:-}" \
+            PYTHONPATH="$PYTHONPATH" \
+            python3 -m bobrinux_installer --real-install "$@"
+    fi
 fi
+
+if [ "${1:-}" = "--real-install" ] && [ "$(id -u)" -ne 0 ]; then
+    exec pkexec env \
+        DISPLAY="${DISPLAY:-}" \
+        WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+        PYTHONPATH="$PYTHONPATH" \
+        python3 -m bobrinux_installer "$@"
+fi
+
 exec python3 -m bobrinux_installer "$@"

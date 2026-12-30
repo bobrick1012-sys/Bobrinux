@@ -105,13 +105,29 @@ def test_build_install_plan_btrfs_luks_and_systemd_boot() -> None:
         bootloader="systemd-boot",
         kernel="linux-zen",
     )
-    steps = build_install_plan(cfg)
+    steps = build_install_plan(cfg, uefi=True)
     ids = [s.step_id for s in steps]
     assert ids == ["partition", "luks", "filesystems", "pacstrap", "configure", "branding", "bootloader"]
     text = format_plan_text(steps, lang="uk")
     assert "subvolume" in text
     assert "cryptsetup" in text
     assert "bootctl" in text
+
+
+def test_build_install_plan_legacy_bios_grub() -> None:
+    cfg = InstallConfig(
+        disk_path="/dev/sda",
+        filesystem="ext4",
+        encrypt_luks=False,
+        bootloader="grub",
+        kernel="linux-zen",
+        gpu_vendor="virtual",
+    )
+    steps = build_install_plan(cfg, uefi=False)
+    text = format_plan_text(steps, lang="uk")
+    assert "1:ef02" in text
+    assert "grub-install --target=i386-pc /dev/sda" in text
+    assert "mkfs.fat" not in text
 
 
 def test_execute_plan_dry_run_hides_password() -> None:
