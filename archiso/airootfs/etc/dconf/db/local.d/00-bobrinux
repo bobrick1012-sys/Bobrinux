@@ -7,7 +7,7 @@ clock-show-weekday=true
 clock-format='24h'
 show-battery-percentage=true
 font-name='Noto Sans 11'
-monospace-font-name='JetBrainsMono Nerd Font 11'
+monospace-font-name='JetBrains Mono 11'
 enable-hot-corners=false
 
 [org/gnome/desktop/background]

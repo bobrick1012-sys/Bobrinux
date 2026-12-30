@@ -66,9 +66,14 @@ gnome-control-center
 gnome-settings-daemon
 gnome-session
 gnome-keyring
+gnome-tweaks
 gnome-text-editor
+gnome-calculator
+gnome-system-monitor
 gnome-disk-utility
 nautilus
+file-roller
+loupe
 ptyxis
 gvfs
 xdg-desktop-portal
@@ -80,6 +85,7 @@ dconf
 # Fonts (Ukrainian + English + Emoji)
 noto-fonts
 noto-fonts-emoji
+ttf-jetbrains-mono
 ttf-liberation
 ttf-dejavu
 
@@ -95,6 +101,9 @@ util-linux
 # Live session essentials
 firefox
 fastfetch
+starship
+btop
+reflector
 git
 jq
 htop

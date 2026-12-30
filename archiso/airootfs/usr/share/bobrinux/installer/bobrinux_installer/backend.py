@@ -121,13 +121,18 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
 
     # 5. fstab + locale + hostname + timezone + user
     locale_lines = f"en_US.UTF-8 UTF-8\n{config.locale} UTF-8\n"
-    groups = "wheel,video,audio,storage,network"
+    optional_groups = ["video", "audio", "storage", "optical", "input", "kvm"]
     if config.pack_gaming:
-        groups += ",gamemode"
+        optional_groups.append("gamemode")
     if config.pack_workshop_dev:
-        groups += ",docker"
+        optional_groups.append("docker")
     if config.pack_workshop_vm:
-        groups += ",libvirt"
+        optional_groups.append("libvirt")
+    group_loop = (
+        f"for g in {' '.join(optional_groups)}; do "
+        f"getent group \"$g\" >/dev/null 2>&1 && usermod -aG \"$g\" {shlex.quote(config.username)} || true; "
+        "done"
+    )
 
     cfg_cmds: list[list[str]] = [
         ["sh", "-c", f"genfstab -U {shlex.quote(MOUNT_ROOT)} >> {shlex.quote(MOUNT_ROOT + '/etc/fstab')}"],
@@ -160,12 +165,19 @@ def build_install_plan(config: InstallConfig) -> list[InstallStep]:
             "useradd",
             "-m",
             "-G",
-            groups,
+            "wheel",
             "-c",
             config.full_name,
             "-s",
             "/bin/bash",
             config.username,
+        ],
+        [
+            "arch-chroot",
+            MOUNT_ROOT,
+            "sh",
+            "-c",
+            group_loop,
         ],
         [
             "arch-chroot",

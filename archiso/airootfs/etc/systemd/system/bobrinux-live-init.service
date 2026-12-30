@@ -1,6 +1,7 @@
 [Unit]
 Description=Bobrinux Live ISO One-Time Initialization
-Before=display-manager.service
+After=systemd-user-sessions.service local-fs.target
+Before=display-manager.service gdm.service
 ConditionPathExists=/run/archiso
 
 [Service]

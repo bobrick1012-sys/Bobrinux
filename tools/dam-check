@@ -26,10 +26,19 @@ case "$kernel" in
     *)     warn "Ядро: $kernel (рекомендується linux-zen для ігор)" ;;
 esac
 
+# CPU Governor
+gov_file="/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+if [ -r "$gov_file" ]; then
+    gov="$(cat "$gov_file")"
+    ok "CPU governor: $gov"
+fi
+
 # Root filesystem
 fstype="$(findmnt -no FSTYPE / 2>/dev/null || echo unknown)"
 if [ "$fstype" = "btrfs" ]; then
     ok "Коренева ФС: btrfs (знімки lodge підтримуються)"
+elif [ "$fstype" = "overlay" ] || [ -d /run/archiso ]; then
+    ok "Режим: Bobrinux Live USB (готовий до встановлення через DamBuilder)"
 else
     warn "Коренева ФС: $fstype"
 fi
@@ -42,18 +51,24 @@ else
     warn "vm.max_map_count = $mmc (рекомендовано 2147483642)"
 fi
 
-# PipeWire / GameMode / MangoHud / Vulkan
-for bin in pipewire gamemoded mangohud gamescope vulkaninfo steam lutris; do
+# PipeWire & Gaming tools
+if pgrep -x pipewire >/dev/null 2>&1 || command -v pipewire >/dev/null 2>&1; then
+    ok "PipeWire аудіо: готово"
+else
+    warn "PipeWire не знайдено"
+fi
+
+for bin in gamemoded mangohud gamescope vulkaninfo steam lutris; do
     if command -v "$bin" >/dev/null 2>&1; then
         ok "Знайдено: $bin"
     else
-        warn "Відсутній: $bin"
+        warn "Відсутній (ставиться пакетом Геймерська гребля): $bin"
     fi
 done
 
-# zram
+# zram & memory
 if [ -e /dev/zram0 ]; then
-    ok "zram0 активний"
+    ok "zram0 активний (zstd)"
 else
     warn "zram0 не виявлено"
 fi

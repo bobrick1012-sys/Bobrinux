@@ -8,13 +8,33 @@ if command -v dconf >/dev/null 2>&1; then
     dconf update || true
 fi
 
-# Create live session user if missing
+# Create live session user if missing (only attach groups that actually exist)
 if ! id "$LIVE_USER" >/dev/null 2>&1; then
-    useradd -m -G wheel,video,audio,storage,network,gamemode -s /bin/bash "$LIVE_USER"
-    passwd -d "$LIVE_USER" >/dev/null 2>&1 || true
-    echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/99-bobrinux-live
-    chmod 440 /etc/sudoers.d/99-bobrinux-live
+    extra_groups=()
+    for grp in wheel video audio storage optical input kvm gamemode; do
+        if getent group "$grp" >/dev/null 2>&1; then
+            extra_groups+=("$grp")
+        fi
+    done
+
+    if [ ${#extra_groups[@]} -gt 0 ]; then
+        IFS=, read -r -a _unused <<< "" || true
+        joined_groups="$(IFS=,; echo "${extra_groups[*]}")"
+        useradd -m -G "$joined_groups" -c "Bobrinux Live User" -s /bin/bash "$LIVE_USER"
+    else
+        useradd -m -c "Bobrinux Live User" -s /bin/bash "$LIVE_USER"
+    fi
 fi
+
+# Ensure passwordless, unlocked live account (never prompts for password)
+passwd -d "$LIVE_USER" >/dev/null 2>&1 || true
+usermod -U "$LIVE_USER" >/dev/null 2>&1 || true
+chage -M 99999 "$LIVE_USER" >/dev/null 2>&1 || true
+
+# Passwordless sudo for wheel in live session
+mkdir -p /etc/sudoers.d
+echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/99-bobrinux-live
+chmod 440 /etc/sudoers.d/99-bobrinux-live
 
 # Put DamBuilder installer on the live desktop and autostart it once
 DESKTOP_DIR="/home/${LIVE_USER}/Desktop"
@@ -27,7 +47,7 @@ if [ -f /usr/share/applications/bobrinux-installer.desktop ]; then
 fi
 chown -R "${LIVE_USER}:${LIVE_USER}" "/home/${LIVE_USER}"
 
-# Configure GDM automatic login in live mode
+# Ensure GDM automatic login is enabled for live mode
 mkdir -p /etc/gdm
 cat > /etc/gdm/custom.conf <<EOF
 [daemon]
